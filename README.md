@@ -141,7 +141,7 @@ When patients report sparse, realistic complaints instead of complete textbook v
    ```bash
    cd ../backend
    ```
-2. Configure credentials in `src/main/resources/application.properties` (defaults to port `3306`, username `root`, password `harsh@945`).
+2. Configure credentials in `src/main/resources/application.properties` (defaults to port `3306`, username `root`, password `$(your-password`).
 3. Set your environment variables:
    ```bash
    # On Windows:
