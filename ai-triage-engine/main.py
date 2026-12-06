@@ -33,6 +33,9 @@ except Exception as e:
 
 MODEL_ID = "gemini-2.5-flash"
 
+# Emergency phrases checked before any triage routing (Change 3)
+EMERGENCY_PHRASES = ("can't breathe", "cannot breathe", "not breathing", "unconscious", "severe bleeding")
+
 # Load Machine Learning & RAG Artifacts
 model = None
 symptoms_list = []
@@ -374,6 +377,8 @@ def grounded_triage_fusion(
 # ==========================================
 # 4. THE MASTER ENDPOINT
 # ==========================================
+@app.get("/")
+@app.head("/")
 @app.get("/health")
 @app.head("/health")
 def health_check():
@@ -396,8 +401,10 @@ def handle_chat(request: ChatRequest):
         extraction = extract_symptoms(request.user_message, request.chat_history)
         print(f"Newly Extracted Symptoms: {extraction}")
         
-        new_present = extraction.get("present", [])
-        new_denied = extraction.get("denied", [])
+        # Change 2: whitelist extracted symptoms against the known symptoms_list
+        # to block hallucinated symptoms and reduce prompt-injection risk
+        new_present = [s for s in (extraction.get("present") or []) if s in symptoms_list]
+        new_denied  = [s for s in (extraction.get("denied")  or []) if s in symptoms_list]
         
         all_present = list(set(request.current_symptoms + new_present))
         
@@ -407,6 +414,20 @@ def handle_chat(request: ChatRequest):
         print(f"Combined Master Present List: {all_present}")
         print(f"Combined Master Denied List: {all_denied}")
         
+        # Change 3: emergency guard (crude heuristic — not medical-grade).
+        # Deliberately conservative: once both symptoms are tracked, every subsequent
+        # message also hits this guard until the session is cleared. Known behaviour.
+        # Normalize apostrophes first so phone-keyboard "can't" (curly ') also matches.
+        normalized_msg = request.user_message.lower().replace("\u2019", "'").replace("\u2018", "'")
+        if ({"chest_pain", "breathlessness"} <= set(all_present)) or \
+           any(p in normalized_msg for p in EMERGENCY_PHRASES):
+            return {
+                "status": "CONTINUE_CHAT",
+                "bot_reply": "Your symptoms may be serious. Please call your local emergency number or go to the nearest emergency room now. Don't wait for an online assessment.",
+                "tracked_symptoms": all_present,
+                "denied_symptoms": all_denied
+            }
+
         if not all_present:
             return {
                 "status": "CONTINUE_CHAT",
@@ -445,9 +466,13 @@ def handle_chat(request: ChatRequest):
             print(f"RAG Retrieved Top Matches: {[e['disease'] for e in retrieved_evidence]}")
 
         # Step 4: Routing Logic
-        # Ask follow-up question ONLY if confidence is low AND patient hasn't denied too many symptoms
-        if top_confidence < 0.65 and len(all_denied) < 2:
-            instruction = f"The model suspects {disease_probs[0][0]} or {disease_probs[1][0]}. Ask a specific question to tell them apart."
+        # Change 4: turn cap — stop asking follow-ups after 6 patient turns to prevent infinite loops.
+        # patient_turns counts "Patient:" prefixed messages; if format doesn't match, count is 0
+        # and the cap never fires (fails harmlessly).
+        patient_turns = sum(1 for m in (request.chat_history or []) if m.startswith("Patient:"))
+        if top_confidence < 0.65 and len(all_denied) < 2 and patient_turns < 6:
+            second_candidate = disease_probs[1][0] if len(disease_probs) > 1 else "another condition"
+            instruction = f"The model suspects {disease_probs[0][0]} or {second_candidate}. Ask a specific question to tell them apart."
             bot_reply = generate_followup(instruction, all_present, all_denied, request.chat_history)
             
             return {
@@ -487,44 +512,20 @@ def handle_chat(request: ChatRequest):
                 "tracked_symptoms": all_present,
                 "denied_symptoms": all_denied,
                 "predicted_disease": final_disease,
-                "confidence": round(top_confidence * 100, 1),
+                # Change 5: confidence now reflects the fused final_disease, not always the ML top pick
+                "confidence": round(dict(disease_probs).get(final_disease, top_confidence) * 100, 1),
+                "disagreement_flag": fusion_result["disagreement_flag"],
                 "diet_plan": diet_plan,
                 "specialist": recommended_doctor
             }
             
+    # Change 1: unexpected crashes return CONTINUE_CHAT (not a fake diagnosis).
+    # Gemini-offline fallbacks still live inside the helper functions and are untouched.
     except Exception as e:
         print(f"[CRITICAL ERROR] Error in handle_chat: {e}")
-        fallback_disease = "Common Cold"
-        if request.current_symptoms:
-            try:
-                input_data = np.zeros(len(symptoms_list))
-                for sym in request.current_symptoms:
-                    if sym in symptoms_list:
-                        index = symptoms_list.index(sym)
-                        input_data[index] = 1
-                input_df = pd.DataFrame([input_data], columns=symptoms_list)
-                fallback_disease = model.predict(input_df)[0]
-            except Exception:
-                pass
-                
-        recommended_doctor = specialist_map.get(fallback_disease, "General Physician")
-        
-        diet_plan = """• Hydration: Drink plenty of water and warm fluids.
-• Nutrition: Eat light, easily digestible meals."""
-        if request.weight_kg is not None and request.height_m is not None and request.height_m > 0:
-            try:
-                bmi = request.weight_kg / (request.height_m ** 2)
-                diet_plan = local_diet_plan(fallback_disease, bmi)
-            except Exception:
-                pass
-                
         return {
-            "status": "TRIAGE_COMPLETE",
-            "bot_reply": f"Based on a review of your symptoms, I suspect you may have {fallback_disease}. Please book an appointment with a {recommended_doctor}. I have also generated a customized diet plan for your recovery.",
+            "status": "CONTINUE_CHAT",
+            "bot_reply": "I'm having trouble assessing your symptoms right now. Please try again in a moment, or book an appointment with a General Physician if your symptoms are severe or getting worse.",
             "tracked_symptoms": request.current_symptoms or [],
-            "denied_symptoms": request.denied_symptoms or [],
-            "predicted_disease": fallback_disease,
-            "confidence": 50.0,
-            "diet_plan": diet_plan,
-            "specialist": recommended_doctor
+            "denied_symptoms": request.denied_symptoms or []
         }

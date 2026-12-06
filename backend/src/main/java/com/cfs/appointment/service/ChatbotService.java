@@ -33,8 +33,8 @@ public class ChatbotService {
     public ChatbotService() {
         // Add a timeout so it doesn't hang the whole backend
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000); // 5 seconds
-        factory.setReadTimeout(30000);    // 30 seconds (AI can be slow under load)
+        factory.setConnectTimeout(15000); // 15 seconds (allows cloud wakeups)
+        factory.setReadTimeout(90000);    // 90 seconds (handles Render free-tier cold starts + LLM latency)
         this.restTemplate = new RestTemplate(factory);
     }
 
@@ -42,7 +42,8 @@ public class ChatbotService {
     private String PYTHON_API_URL;
 
     public String processUserMessage(String username, String userMessage, Double weight, Double height) {
-        System.out.println("🤖 AI Request for: " + username + " | Message: " + userMessage);
+        // Note: username is taken from the validated JWT token (not the request body) — no PII in logs
+        System.out.println("🤖 AI Request for: " + username);
         
         TriageSession session = sessionRepository.findById(username).orElseGet(() -> {
             TriageSession newSession = new TriageSession();
@@ -90,7 +91,10 @@ public class ChatbotService {
             return "System error: Received empty response from AI.";
         }
 
-        session.setCurrentSymptoms(pythonResponse.tracked_symptoms);
+        // Guard against null tracked_symptoms to prevent NPE in setCurrentSymptoms
+        if (pythonResponse.tracked_symptoms != null) {
+            session.setCurrentSymptoms(pythonResponse.tracked_symptoms);
+        }
         if (pythonResponse.denied_symptoms != null) {
             session.setDeniedSymptoms(pythonResponse.denied_symptoms);
         }
