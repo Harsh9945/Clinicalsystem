@@ -17,6 +17,7 @@ public class TriageSession {
     private String username; // The JWT username is the Session ID
     
     @ElementCollection
+    @Column(columnDefinition = "TEXT")
     private List<String> chatLog = new ArrayList<>();
     
     @ElementCollection

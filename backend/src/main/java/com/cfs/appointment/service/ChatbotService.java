@@ -131,8 +131,30 @@ public class ChatbotService {
             consultationRepository.save(finalConsultation);
         }
 
-        sessionRepository.save(session);
+        saveSessionSafely(session);
         return pythonResponse.bot_reply;
+    }
+
+    private void saveSessionSafely(TriageSession session) {
+        try {
+            sessionRepository.save(session);
+        } catch (Exception e) {
+            System.err.println("⚠️ Error saving TriageSession (retrying with truncated chatLog): " + e.getMessage());
+            try {
+                java.util.List<String> truncated = new java.util.ArrayList<>();
+                for (String entry : session.getChatLog()) {
+                    if (entry != null && entry.length() > 250) {
+                        truncated.add(entry.substring(0, 247) + "...");
+                    } else {
+                        truncated.add(entry);
+                    }
+                }
+                session.setChatLog(truncated);
+                sessionRepository.save(session);
+            } catch (Exception retryEx) {
+                System.err.println("⚠️ Failed to persist TriageSession after truncation: " + retryEx.getMessage());
+            }
+        }
     }
 
     public void clearSession(String username) {
