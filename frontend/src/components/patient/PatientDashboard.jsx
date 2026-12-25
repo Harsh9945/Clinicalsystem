@@ -26,6 +26,7 @@ export const PatientDashboard = () => {
   
   const [showVitalsModal, setShowVitalsModal] = useState(true);
   const [patientVitals, setPatientVitals] = useState({});
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -83,6 +84,7 @@ export const PatientDashboard = () => {
   const handleVitalsSubmit = (vitals) => {
     setPatientVitals(vitals);
     setShowVitalsModal(false);
+    setIsChatOpen(true);
   };
 
   if (loading) {
@@ -327,7 +329,7 @@ export const PatientDashboard = () => {
       </div>
 
       <VitalsModal isOpen={showVitalsModal} onSubmit={handleVitalsSubmit} onSkip={() => setShowVitalsModal(false)} />
-      <TriageChatWidget vitals={patientVitals} />
+      <TriageChatWidget vitals={patientVitals} isOpen={isChatOpen} onToggle={setIsChatOpen} />
     </div>
   );
 };

@@ -1,8 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { chatService } from '../../services/chatService';
 
-export const TriageChatWidget = ({ vitals }) => {
-  const [isOpen, setIsOpen] = useState(false);
+export const TriageChatWidget = ({ vitals, isOpen: controlledIsOpen, onToggle }) => {
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
+  const setIsOpen = (val) => {
+    if (onToggle) onToggle(val);
+    else setInternalIsOpen(val);
+  };
   const [messages, setMessages] = useState([
     { sender: 'ai', text: 'Hello! I am your AI triage assistant. Please describe your symptoms (e.g., "I have a headache and fever").' }
   ]);

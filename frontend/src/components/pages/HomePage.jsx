@@ -67,17 +67,6 @@ export const HomePage = () => {
                   alt="Modern Healthcare" 
                   className="rounded-[64px] shadow-2xl border-[12px] border-white"
                 />
-                <div className="absolute -bottom-12 -left-12 glass-card p-10 animate-bounce" style={{ animationDuration: '6s' }}>
-                  <div className="flex items-center gap-5">
-                    <div className="bg-teal-500 p-4 rounded-2xl text-white shadow-lg shadow-teal-500/30">
-                      <CalendarIcon className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Global Users</p>
-                      <p className="text-3xl font-black text-slate-800 leading-none">24.8k</p>
-                    </div>
-                  </div>
-                </div>
               </div>
             </Col>
           </Row>
@@ -153,15 +142,10 @@ export const HomePage = () => {
             </div>
             <span className="text-2xl font-black tracking-tight text-slate-800">Clinova</span>
           </div>
-          <p className="text-slate-400 max-w-md mx-auto mb-10 text-sm font-medium leading-relaxed">
+          <p className="text-slate-400 max-w-md mx-auto mb-0 text-sm font-medium leading-relaxed">
             Redefining clinical excellence for a digital generation. 
             &copy; 2026 Clinova Health Systems.
           </p>
-          <div className="flex justify-center gap-8 text-slate-300 text-[10px] font-black uppercase tracking-[0.2em]">
-            <a href="#" className="hover:text-teal-600 transition-colors no-underline">Privacy Policy</a>
-            <a href="#" className="hover:text-teal-600 transition-colors no-underline">Service Terms</a>
-            <a href="#" className="hover:text-teal-600 transition-colors no-underline">Global Support</a>
-          </div>
         </Container>
       </footer>
     </div>
