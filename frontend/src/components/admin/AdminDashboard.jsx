@@ -248,12 +248,6 @@ export const AdminDashboard = () => {
             <h1 className="text-4xl font-black text-slate-800 tracking-tight">Clinova Command</h1>
             <p className="mt-1 text-slate-500 font-medium">Enterprise oversight and medical staff authorization.</p>
           </div>
-          <div className="flex gap-4">
-            <div className="bg-white px-6 py-3 rounded-2xl border border-slate-100 text-center min-w-[120px] shadow-sm">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">System Load</p>
-              <p className="text-xl font-black text-teal-500 leading-none">Optimal</p>
-            </div>
-          </div>
         </div>
 
         {error && (
@@ -277,7 +271,7 @@ export const AdminDashboard = () => {
             <TabButton active={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={<ShieldCheckIcon className="w-5 h-5" />} label="Verification" badge={pendingDoctors.length} />
             <TabButton active={activeTab === 'all_users'} onClick={() => setActiveTab('all_users')} icon={<UserGroupIcon className="w-5 h-5" />} label="Master Directory" />
             <TabButton active={activeTab === 'reception'} onClick={() => setActiveTab('reception')} icon={<PlusCircleIcon className="w-5 h-5" />} label="Reception Hub" />
-            <TabButton active={activeTab === 'scheduling'} onClick={() => setActiveTab('scheduling')} icon={<ClockIcon className="w-5 h-5" />} label="Scheduling" beta />
+            <TabButton active={activeTab === 'scheduling'} onClick={() => setActiveTab('scheduling')} icon={<ClockIcon className="w-5 h-5" />} label="Scheduling" />
           </nav>
         </div>
 

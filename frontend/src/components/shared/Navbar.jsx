@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Navbar, Container, Nav } from 'react-bootstrap';
 import { AuthContext } from '../../context/AuthContext';
 import { SparklesIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
@@ -7,6 +7,8 @@ import { SparklesIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/out
 export const NavBar = () => {
   const { user, logout, isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
 
   const handleLogout = () => {
     logout();
@@ -29,7 +31,7 @@ export const NavBar = () => {
         
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="ms-auto items-center gap-2">
-            {!isAuthenticated ? (
+            {!isAuthenticated || isAuthPage ? (
               <>
                 <Nav.Link as={Link} to="/login" className="nav-link-clinova">
                   Login
@@ -68,7 +70,7 @@ export const NavBar = () => {
                 <div className="flex items-center gap-4 ml-6 pl-6 border-l border-slate-100">
                   <div className="flex flex-col items-end">
                     <span className="text-sm font-black text-slate-800 leading-tight">
-                      {user?.email.split('@')[0]}
+                      {user?.email?.split('@')[0]}
                     </span>
                     <span className={`text-[9px] font-black tracking-[0.2em] uppercase ${
                       user?.role === 'ADMIN' ? 'text-indigo-500' : 
