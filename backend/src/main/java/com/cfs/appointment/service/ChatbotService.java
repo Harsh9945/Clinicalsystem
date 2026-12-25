@@ -128,11 +128,34 @@ public class ChatbotService {
             );
             
             finalConsultation.setCompletedAt(LocalDateTime.now());
-            consultationRepository.save(finalConsultation);
+            saveConsultationSafely(finalConsultation);
         }
 
         saveSessionSafely(session);
         return pythonResponse.bot_reply;
+    }
+
+    private void saveConsultationSafely(Consultation consultation) {
+        try {
+            consultationRepository.save(consultation);
+        } catch (Exception e) {
+            System.err.println("⚠️ Error saving Consultation (retrying with truncated fields): " + e.getMessage());
+            try {
+                consultation.setPatientSymptoms(truncate(consultation.getPatientSymptoms(), 250));
+                consultation.setPredictedDisease(truncate(consultation.getPredictedDisease(), 250));
+                consultation.setRecommendedSpecialist(truncate(consultation.getRecommendedSpecialist(), 250));
+                consultation.setDietRecommendations(truncate(consultation.getDietRecommendations(), 250));
+                consultation.setAiReportSummary(truncate(consultation.getAiReportSummary(), 250));
+                consultationRepository.save(consultation);
+            } catch (Exception retryEx) {
+                System.err.println("⚠️ Failed to persist Consultation after truncation: " + retryEx.getMessage());
+            }
+        }
+    }
+
+    private String truncate(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) return value;
+        return value.substring(0, maxLen - 3) + "...";
     }
 
     private void saveSessionSafely(TriageSession session) {
